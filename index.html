@@ -1,0 +1,64 @@
+---
+---
+<header>
+  <h1>Benjamin Hurt</h1>
+  <p><strong>Undergraduate researcher, UC Santa Barbara</strong><br>
+  Multimodal Affective Computing | Speech | Human–AI Teaming</p>
+</header>
+
+<iframe class="portrait" src="assets/portrait.html" title="Portrait of Benjamin Hurt drawn in signal lines. Drag to rotate."></iframe>
+
+<p class="bio">I work on AI that reads people from speech, face, and gaze, and knows when that read is good enough to act on. I'm a senior studying Statistics &amp; Data Science and Mathematics (2027).</p>
+
+<section id="news">
+  <h2>News</h2>
+  <ul class="news">
+    <li><time>Dec 2026</time><span>Our speech deepfake detection paper won the <strong>Best Student Paper Award</strong> at IEEE ISM 2026.</span></li>
+    <li><time>Nov 2026</time><span>Sound Ethics <a href="https://www.einnews.com/pr_news/955282299/sound-ethics-research-team-at-uc-santa-barbara-advances-speech-deepfake-detection">announced</a> our ISM 2026 paper.</span></li>
+    <li><time>Nov 2026</time><span>Presented my work on multimodal disagreement at IEEE CogMI 2026.</span></li>
+    <li><time>Oct 2026</time><span>My paper on measurement coupling was accepted as an oral at the TRUSTMORE workshop, IEEE BigData 2026.</span></li>
+    <li><time>Aug 2026</time><span>Presented a poster on multimodal emotion and cognitive load prediction at the Army SPARK symposium in Washington, D.C.</span></li>
+  </ul>
+</section>
+
+<section id="research">
+  <h2>Research</h2>
+  <div class="cards">
+    <a href="https://arxiv.org/abs/2609.31764"><img src="assets/img/affect.svg" alt=""><p><strong>Theme</strong> | Multimodal emotion recognition</p></a>
+    <a href="https://arxiv.org/abs/2611.29865"><img src="assets/img/deepfake.svg" alt=""><p><strong>Theme</strong> | Speech deepfake detection</p></a>
+    <a href="https://arxiv.org/abs/2606.12805"><img src="assets/img/teaming.svg" alt=""><p><strong>Theme</strong> | Human–AI collaboration</p></a>
+  </div>
+</section>
+
+<section id="publications">
+  <h2>Publications</h2>
+  {% for p in site.data.publications %}
+  <div class="pub">
+    {% if p.url %}<a href="{{ p.url }}">{{ p.title }}</a>{% else %}<strong class="t">{{ p.title }}</strong>{% endif %}
+    <small>{{ p.authors | replace: "B. Hurt", "<strong>B. Hurt</strong>" }} · {{ p.venue }}{% if p.note %} · <em>{{ p.note }}</em>{% endif %}</small>
+  </div>
+  {% endfor %}
+  <small>† equal contribution</small>
+</section>
+
+<section id="experience">
+  <h2>Experience</h2>
+  <ul class="exp">
+    <li><strong>U.S. Army Research Laboratory</strong>: Research Intern (SPARK), 2026<p>Built the audio-visual affect pipeline for COVERT-AI, a project on real-time estimation of emotion and cognitive load. Presented it at the Army SPARK symposium.</p></li>
+    <li><strong>Sound Ethics</strong>: ML Researcher, 2026–present<p>I study speech deepfake detectors and how well they generalize to unseen data. I also mentor a UCSB capstone team and manage an NSF ACCESS compute allocation.</p></li>
+    <li><strong>ERA Lab, University of South Florida</strong>: Visiting Researcher, 2026–present<p>Contributing to the lab's work on speaker diarization and audio emotion modeling for human–AI interaction.</p></li>
+    <li><strong>MIT STEP Lab</strong>: Research Intern, 2025<p>Built a speaker diarization pipeline for studying collaborative learning. Developed a human–AI trust rubric that draws on prosodic cues.</p></li>
+    <li><strong>Carnegie Mellon AI Workforce Program</strong> (NSF): Participant, 2025<p>Built an LLM-powered app that classifies ableist sentiment.</p></li>
+    <li><strong>UC Santa Barbara</strong>: Undergraduate Researcher, 2025<p>Tested whether image deepfake detectors can be trusted under adversarial attacks.</p></li>
+  </ul>
+</section>
+
+<section id="awards">
+  <h2>Awards</h2>
+  <ul>
+    <li>Best Student Paper Award, IEEE ISM 2026</li>
+    <li>U.S. Army SPARK Scholar, one of 27 nationally, 2026</li>
+    <li>Marvin M. Appel Scholarship, 2025 and 2026</li>
+    <li>PALiISaDS NSF Scholar, 2025–2027</li>
+  </ul>
+</section>
