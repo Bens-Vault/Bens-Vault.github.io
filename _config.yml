@@ -1,5 +1,0 @@
-title: "Benjamin Hurt"
-description: "Ben Hurt, undergraduate researcher at UC Santa Barbara working on multimodal AI and speech."
-defaults:
-  - scope: { path: "" }
-    values: { layout: home }
