@@ -52,6 +52,10 @@ main{max-width:68rem;margin:0 auto 0 max(11rem,calc((100vw - 71rem)/2))}
 @media (max-width:650px){.hero .portrait{height:26rem}}
 .exp{list-style:none;padding:0}
 .exp p{margin:.15rem 0 0;color:#666}
+.peek{position:relative;width:min(13rem,46vw);aspect-ratio:1;margin:-3rem 0 0 auto;overflow:hidden}
+.amber{position:absolute;width:88%;height:auto;right:-9%;bottom:-9%;transform:rotate(45deg);z-index:2}
+.paws{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.paws.front{z-index:3}
 </style>
 </head>
 <body>
@@ -63,6 +67,7 @@ main{max-width:68rem;margin:0 auto 0 max(11rem,calc((100vw - 71rem)/2))}
   <a href="#awards">Awards</a>
 </nav>
 <main id="top">{{ content }}</main>
+<div class="peek"><img class="amber" src="{{ '/assets/amber.webp' | relative_url }}" alt="Amber, my cat, peeking in from the corner" width="360" height="340" loading="lazy"></div>
 <canvas id="bg" aria-hidden="true"></canvas>
 <script>
 (()=>{
@@ -96,6 +101,53 @@ function draw(t){
 }
 if(still){draw(0);addEventListener('resize',()=>draw(0))}
 else (function f(now){draw((now||0)/1000);requestAnimationFrame(f)})();
+})();
+</script>
+<canvas class="paws" aria-hidden="true"></canvas>
+<canvas class="paws front" aria-hidden="true"></canvas>
+<script>
+// Amber's front legs reach for the pointer when it gets close. The pointer itself is never held.
+(()=>{
+const peek=document.querySelector('.peek'),cs=[...document.querySelectorAll('.paws')],gs=cs.map(c=>c.getContext('2d')),[back,front]=gs;
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const arm=(src,side,top,paw)=>{const i=new Image();i.src=src;return{i,side,top,paw}};
+const arms=[arm("{{ '/assets/arm_l.webp' | relative_url }}",-1,75,48),arm("{{ '/assets/arm_r.webp' | relative_url }}",1,45,53)];
+let mx=0,my=0,here=false,e=0,running=false,last=0;
+function anchor(){const r=peek.getBoundingClientRect();return{x:r.left+r.width*.56,y:r.top+r.height*.86,w:r.width}}
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;
+  const A=anchor(),dist=Math.hypot(mx-A.x,my-A.y),want=here&&dist<280&&A.y<innerHeight+120?1:0;
+  e=still?want:e+(want-e)*(1-Math.exp(-dt*9));
+  const d=devicePixelRatio||1,W=innerWidth,H=innerHeight;
+  cs.forEach((c,i)=>{if(c.width!==W*d||c.height!==H*d){c.width=W*d;c.height=H*d}gs[i].setTransform(d,0,0,d,0,0);gs[i].clearRect(0,0,W,H)});
+  if(e>.01){
+    const k=A.w/380,ux=(mx-A.x)/(dist||1),uy=(my-A.y)/(dist||1);
+    let nx=-uy,ny=ux;if(nx<0){nx=-nx;ny=-ny}
+    for(const a of arms){
+      if(!a.i.naturalWidth)continue;
+      const w=a.i.naturalWidth,h=a.i.naturalHeight,cut=h-75,pawAt=h-32;
+      const sx=A.x+a.side*nx*30,sy=A.y+a.side*ny*30;
+      // one paw either side of the pointer
+      const tx=mx+a.side*nx*w*k*.27-ux*8,ty=my+a.side*ny*w*k*.27-uy*8;
+      const full=Math.hypot(tx-sx,ty-sy),len=Math.min(full,300)*e;
+      const upper=Math.max(8,len-(pawAt-cut)*k);
+      // legs pass behind her head; the paws come round in front
+      const rot=Math.atan2(ty-sy,tx-sx)-Math.atan2(pawAt,a.paw-a.top);
+      for(const g of gs){g.save();g.globalAlpha=Math.min(1,e*2.5);g.translate(sx,sy);g.rotate(rot)}
+      back.drawImage(a.i,0,0,w,cut,-a.top*k,0,w*k,upper+1);
+      for(const g of gs)g.drawImage(a.i,0,cut,w,h-cut,-a.top*k,upper,w*k,(h-cut)*k);
+      for(const g of gs)g.restore();
+    }
+  }
+  if(want||e>.01)requestAnimationFrame(frame);else{gs.forEach(g=>g.clearRect(0,0,W,H));running=false;e=0}
+}
+function wake(){if(!running){running=true;last=performance.now();requestAnimationFrame(frame)}}
+function move(ev){mx=ev.clientX;my=ev.clientY;here=true;wake()}
+function gone(){here=false;wake()}
+addEventListener('pointermove',move);addEventListener('pointerdown',move);
+addEventListener('pointercancel',gone);addEventListener('blur',gone);
+document.documentElement.addEventListener('pointerleave',gone);
+addEventListener('scroll',wake,{passive:true});
 })();
 </script>
 </body>
