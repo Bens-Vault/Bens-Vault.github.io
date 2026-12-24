@@ -52,7 +52,11 @@ main{max-width:68rem;margin:0 auto 0 max(11rem,calc((100vw - 71rem)/2))}
 @media (max-width:650px){.hero .portrait{height:26rem}}
 .exp{list-style:none;padding:0}
 .exp p{margin:.15rem 0 0;color:#666}
-.peek{position:relative;width:min(13rem,46vw);aspect-ratio:1;margin:-3rem 0 0 auto;overflow:hidden}
+.corner{display:flex;justify-content:flex-end;align-items:flex-end;gap:min(3rem,5vw);margin-top:-3rem}
+.treat{background:none;border:0;padding:0;margin-bottom:.8rem;display:flex;flex-direction:column;align-items:center;color:#3f3f3f;font:15px "Segoe Print","Bradley Hand","Comic Sans MS",cursive;cursor:pointer;position:relative;z-index:4}
+.treat svg{margin-top:.2rem;font-family:inherit;transform:rotate(-6deg);transition:transform .15s}
+.treat:hover svg{transform:rotate(4deg) scale(1.05)}
+.peek{position:relative;flex:none;width:min(13rem,46vw);aspect-ratio:1;overflow:hidden}
 .amber{position:absolute;width:88%;height:auto;right:-9%;bottom:-9%;transform:rotate(45deg);z-index:2}
 .paws{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
 .paws.front{z-index:3}
@@ -67,7 +71,18 @@ main{max-width:68rem;margin:0 auto 0 max(11rem,calc((100vw - 71rem)/2))}
   <a href="#awards">Awards</a>
 </nav>
 <main id="top">{{ content }}</main>
+<div class="corner">
+<button class="treat" type="button">
+<span>give Amber a treat</span>
+<svg viewBox="0 0 90 100" width="72" height="80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+<path fill="#fff" d="M21 24 16 90q1 5 8 5l43-1q7 0 7-6L68 23z"/><path d="M22 27 18 88m3 5 46 1M67 26l6 60" stroke-width="1"/>
+<path fill="#fff" d="M20 24l1-13 7 5 6-7 7 6 7-7 6 7 8-6 7 6-1 10q-24-3-48-1z"/><path d="M23 23q22 3 43-1"/>
+<path fill="#f7a35c" d="M31 62q9-12 22 0l9-7v15l-9-7q-13 12-22-1z"/><path d="M38 60h.5" stroke-width="3"/>
+<text x="45" y="47" text-anchor="middle" stroke="none" fill="currentColor" font-size="15" transform="rotate(-4 45 45)">treats!</text>
+</svg>
+</button>
 <div class="peek"><img class="amber" src="{{ '/assets/amber.webp' | relative_url }}" alt="Amber, my cat, peeking in from the corner" width="360" height="340" loading="lazy"></div>
+</div>
 <canvas id="bg" aria-hidden="true"></canvas>
 <script>
 (()=>{
@@ -112,23 +127,45 @@ const peek=document.querySelector('.peek'),cs=[...document.querySelectorAll('.pa
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const arm=(src,side,top,paw)=>{const i=new Image();i.src=src;return{i,side,top,paw}};
 const arms=[arm("{{ '/assets/arm_l.webp' | relative_url }}",-1,75,48),arm("{{ '/assets/arm_r.webp' | relative_url }}",1,45,53)];
-let mx=0,my=0,here=false,e=0,running=false,last=0;
+let mx=0,my=0,here=false,e=0,running=false,last=0,snack=null;
+const bag=document.querySelector('.treat');
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+// the treat: tossed out of the bag, grabbed, carried back to her mouth
+function toss(A,t){
+  const r=bag.getBoundingClientRect(),from={x:r.left+r.width/2,y:r.bottom-70};
+  const up={x:A.x-A.w*.55,y:A.y-A.w*.95},mouth={x:A.x-4,y:A.y-A.w*.2};
+  const mix=(a,b,k)=>({x:a.x+(b.x-a.x)*k,y:a.y+(b.y-a.y)*k});
+  if(t<.55){const k=ease(t/.55),p=mix(from,up,k);p.y-=Math.sin(Math.PI*k)*60;return{...p,size:1,spin:k*6.3,grab:t>.25}}
+  if(t<.95)return{...up,size:1,spin:0,grab:true};
+  return{...mix(up,mouth,ease((t-.95)/.7)),size:1-ease((t-1.45)/.2),spin:0,grab:t<1.7};
+}
+function fish(x,y,size,spin){
+  if(size<=0)return;
+  front.save();front.translate(x,y);front.rotate(spin);front.scale(size,size);
+  front.fillStyle='#e8893f';front.strokeStyle='#7a3f14';front.lineWidth=1.5;front.beginPath();
+  front.moveTo(-13,0);front.quadraticCurveTo(-3,-12,9,0);front.lineTo(17,-7);front.lineTo(17,7);front.lineTo(9,0);front.quadraticCurveTo(-3,12,-13,0);
+  front.fill();front.stroke();front.fillStyle='#3a1d08';front.fillRect(-8,-3,3,3);front.restore();
+}
 function anchor(){const r=peek.getBoundingClientRect();return{x:r.left+r.width*.56,y:r.top+r.height*.86,w:r.width}}
 function frame(now){
   const dt=Math.min(.05,(now-last)/1000);last=now;
-  const A=anchor(),dist=Math.hypot(mx-A.x,my-A.y),want=here&&dist<280&&A.y<innerHeight+120?1:0;
+  const A=anchor();
+  let t=0,food=null;
+  if(snack!==null){t=(now-snack)/1000;if(t>2.6)snack=null;else food=toss(A,t)}
+  const tx0=food?food.x:mx,ty0=food?food.y:my;
+  const dist=Math.hypot(tx0-A.x,ty0-A.y),want=food?(food.grab?1:0):here&&dist<280&&A.y<innerHeight+120?1:0;
   e=still?want:e+(want-e)*(1-Math.exp(-dt*9));
   const d=devicePixelRatio||1,W=innerWidth,H=innerHeight;
   cs.forEach((c,i)=>{if(c.width!==W*d||c.height!==H*d){c.width=W*d;c.height=H*d}gs[i].setTransform(d,0,0,d,0,0);gs[i].clearRect(0,0,W,H)});
   if(e>.01){
-    const k=A.w/380,ux=(mx-A.x)/(dist||1),uy=(my-A.y)/(dist||1);
+    const k=A.w/380,ux=(tx0-A.x)/(dist||1),uy=(ty0-A.y)/(dist||1);
     let nx=-uy,ny=ux;if(nx<0){nx=-nx;ny=-ny}
     for(const a of arms){
       if(!a.i.naturalWidth)continue;
       const w=a.i.naturalWidth,h=a.i.naturalHeight,cut=h-75,pawAt=h-32;
       const sx=A.x+a.side*nx*30,sy=A.y+a.side*ny*30;
       // one paw either side of the pointer
-      const tx=mx+a.side*nx*w*k*.27-ux*8,ty=my+a.side*ny*w*k*.27-uy*8;
+      const tx=tx0+a.side*nx*w*k*.27-ux*8,ty=ty0+a.side*ny*w*k*.27-uy*8;
       const full=Math.hypot(tx-sx,ty-sy),len=Math.min(full,300)*e;
       const upper=Math.max(8,len-(pawAt-cut)*k);
       // legs pass behind her head; the paws come round in front
@@ -139,10 +176,15 @@ function frame(now){
       for(const g of gs)g.restore();
     }
   }
-  if(want||e>.01)requestAnimationFrame(frame);else{gs.forEach(g=>g.clearRect(0,0,W,H));running=false;e=0}
+  if(food){
+    fish(food.x,food.y,food.size,food.spin);
+    if(t>1.65){front.save();front.globalAlpha=Math.max(0,Math.min(1,(2.6-t)*2));front.fillStyle='#3f3f3f';front.font='20px "Segoe Print","Bradley Hand","Comic Sans MS",cursive';front.fillText('nom!',A.x-A.w*.6,A.y-A.w*.6-(t-1.65)*18);front.restore()}
+  }
+  if(want||food||e>.01)requestAnimationFrame(frame);else{gs.forEach(g=>g.clearRect(0,0,W,H));running=false;e=0}
 }
 function wake(){if(!running){running=true;last=performance.now();requestAnimationFrame(frame)}}
-function move(ev){mx=ev.clientX;my=ev.clientY;here=true;wake()}
+function move(ev){mx=ev.clientX;my=ev.clientY;here=!ev.target.closest('.treat');wake()}
+bag.addEventListener('click',()=>{if(snack===null){snack=performance.now();here=false;wake()}});
 function gone(){here=false;wake()}
 addEventListener('pointermove',move);addEventListener('pointerdown',move);
 addEventListener('pointercancel',gone);addEventListener('blur',gone);
